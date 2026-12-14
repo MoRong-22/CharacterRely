@@ -39,7 +39,7 @@ public sealed class CharacterPixelRenderSystem : ModSystem
             Player player = Main.player[i];
             CharacterLib character = !Main.gameMenu && player != null && player.active && !player.dead
                 ? player.GetModPlayer<CharacterSelectionPlayer>().SelectedCharacter : null;
-            if (character == null || !character.IsDrawEnabled || !character.UsePixelRendering)
+            if (character == null || !character.IsDrawEnabled || !character.PixelRenderingEnabled)
             {
                 ReleaseTarget(i);
                 continue;

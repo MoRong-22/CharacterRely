@@ -13,8 +13,9 @@ sampler TextureSampler = sampler_state
     Texture = <uTexture>;
     AddressU = Clamp;
     AddressV = Clamp;
-    MinFilter = Linear;
-    MagFilter = Linear;
+    MinFilter = Point;
+    MagFilter = Point;
+    MipFilter = None;
 };
 struct VertexInput
 {

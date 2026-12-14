@@ -5,18 +5,21 @@ float uPixelSize = 1.0;
 float4 uOutlineColor = float4(0.109804, 0.078431, 0.094118, 1.0);
 // C# 将游戏像素宽度换算为当前轮廓 RT 的像素数。
 float uOutlineWidth = 2.0;
-sampler CharacterTexture : register(s0);
+sampler CharacterTexture : register(s0) = sampler_state
+{
+    AddressU = Clamp;
+    AddressV = Clamp;
+    MinFilter = Point;
+    MagFilter = Point;
+    MipFilter = None;
+};
 
-// 每个游戏像素从两倍精度 RT 的四个子像素取样，减少细节漏采样；不混合相邻游戏像素。
+// 每格只读取中心像素，不做平均采样或透明度平滑。
 float4 SampleBlock(float2 texCoord)
 {
     float2 block = max(uPixelSize, 1.0) / uTextureSize;
     float2 start = floor(texCoord / block) * block;
-    float4 color = tex2Dlod(CharacterTexture, float4(start + block * float2(0.25, 0.25), 0.0, 0.0));
-    color += tex2Dlod(CharacterTexture, float4(start + block * float2(0.75, 0.25), 0.0, 0.0));
-    color += tex2Dlod(CharacterTexture, float4(start + block * float2(0.25, 0.75), 0.0, 0.0));
-    color += tex2Dlod(CharacterTexture, float4(start + block * float2(0.75, 0.75), 0.0, 0.0));
-    return color * 0.25;
+    return tex2Dlod(CharacterTexture, float4(start + block * 0.5, 0.0, 0.0));
 }
 
 float4 PixelOutlinePS(float2 texCoord : TEXCOORD0, float4 tint : COLOR0) : COLOR0
@@ -32,9 +35,9 @@ float4 PixelOutlinePS(float2 texCoord : TEXCOORD0, float4 tint : COLOR0) : COLOR
         for (int x = -radius; x <= radius; x++)
         {
             float2 offset = float2(x, y);
-            float coverage = saturate(gridWidth + 0.5 - length(offset));
-            if (coverage > 0.0)
-                nearby = max(nearby, SampleBlock(texCoord + offset * uPixelSize / uTextureSize).a * coverage);
+            // 圆形范围内整格描边，范围外不描边，取消边缘羽化。
+            if (dot(offset, offset) <= gridWidth * gridWidth)
+                nearby = max(nearby, SampleBlock(texCoord + offset * uPixelSize / uTextureSize).a);
         }
     }
     float outlineAlpha = max(nearby - body.a, 0.0) * uOutlineColor.a;
@@ -57,11 +60,10 @@ float4 FineOutlinePS(float2 texCoord : TEXCOORD0, float4 tint : COLOR0) : COLOR0
         for (int x = -radius; x <= radius; x++)
         {
             float2 offset = float2(x, y);
-            float coverage = saturate(uOutlineWidth + 0.5 - length(offset));
-            if (coverage > 0.0)
+            if (dot(offset, offset) <= uOutlineWidth * uOutlineWidth)
             {
                 float alpha = tex2Dlod(CharacterTexture, float4(texCoord + offset / uTextureSize, 0.0, 0.0)).a;
-                nearby = max(nearby, alpha * coverage);
+                nearby = max(nearby, alpha);
             }
         }
     }

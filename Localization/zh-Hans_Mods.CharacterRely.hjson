@@ -4,6 +4,7 @@ Mods: {
 			SkillSlot1.DisplayName: 技能槽 1
 			SkillSlot2.DisplayName: 技能槽 2
 			SkillSlot3.DisplayName: 技能槽 3
+			SkillSlot4.DisplayName: 技能槽 4
 		}
 
 		CharacterSelect: {
@@ -16,7 +17,7 @@ Mods: {
 			NoRegisteredCharacters: 暂无已注册角色
 			SkillsHeading: 主动技能
 			NoSkills: 无主动技能
-			SkillStats: 充能 {0} 次，每次冷却 {1} 秒
+			SkillStats: 充能 {0} 次，每次冷却 {1} 秒，消耗 {2} Cost
 			PassivesHeading: 被动技能
 			NoPassives: 无被动技能
 		}
@@ -30,7 +31,6 @@ Keybinds: {
 	SkillSlot2.DisplayName: 技能槽 2
 	SkillSlot3.DisplayName: 技能槽 3
 	SkillSlot4.DisplayName: 技能槽 4
-	SkillSlot5.DisplayName: 技能槽 5
 }
 
 SkillUI: {
@@ -41,6 +41,36 @@ SkillUI: {
 	Remaining: 下次充能剩余：{0} 秒
 	Ready: 已充满
 	Active: 正在释放
+	Cost: 消耗 {0} Cost
+	CostPool: Cost：{0}/{1}
+	CostHits: 命中 {0}/{1}
+	NotEnoughCost: Cost 不足
+	ChangeHint: 右键此槽更换技能
+	ChooseSlot: 选择技能 → 装配槽 {0}
+	CannotChangeActive: 技能释放期间无法更换
+	Unequip: 清空此槽
+	Equipped: 已装配（点击交换槽位）
 }
 
-// Projectiles.TestLaserProjectile.DisplayName: Test Laser Projectile
+Projectiles: {
+	// TestLaserProjectile.DisplayName: Test Laser Projectile
+	// SwingProjectionTestProjectile.DisplayName: Swing Projection Test Projectile
+}
+
+Items: {
+	SwingProjectionTestSword: {
+		// DisplayName: Swing Projection Test Sword
+		// Tooltip: ""
+	}
+}
+
+Configs: {
+	CharacterClientConfig: {
+		DisplayName: 角色显示设置
+
+		EnablePixelRendering: {
+			Label: 启用角色像素化
+			Tooltip: 默认开启。关闭后使用原始 Spine 角色绘制，同时关闭配套外描边。保存后即时生效；仅影响本机看到的角色显示。
+		}
+	}
+}

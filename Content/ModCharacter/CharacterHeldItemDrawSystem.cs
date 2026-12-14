@@ -7,6 +7,7 @@ using Terraria.ModLoader;
 namespace CharacterRely.Content.ModCharacter;
 
 /// <summary>将原版手持物品绘制平移到角色提供的握点，保留原版纹理、握柄偏移与发光层。</summary>
+[Autoload(false)]
 public sealed class CharacterHeldItemDrawSystem : ModSystem
 {
     /// <summary>客户端接入原版手持物品绘制入口。</summary>

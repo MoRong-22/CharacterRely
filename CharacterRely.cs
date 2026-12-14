@@ -17,7 +17,7 @@ namespace CharacterRely
 	{
 		public override void Load()
 		{
-			// 公共系统由同一份 DLL 承载，所有角色共用注册表、界面和绘制入口。
+			// 公共系统与本模组一起由源码编译，所有角色共用注册表、界面和绘制入口。
 			CharacterRelyLibrary.Initialize(this);
 			CharacterRegistry.Register<TestCharacter>(this, "test", "测试角色",
 				"用于演示 Spine 动画、手持物品位置和技能系统的示例角色。");

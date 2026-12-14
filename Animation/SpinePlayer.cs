@@ -51,10 +51,16 @@ namespace CharacterRely.Animation
         private readonly Queue<SpineAnimationEvent> pendingEvents = new();
         /// <summary>当前播放器的可复用绘制几何缓存。</summary>
         private readonly SpineGeometry geometry = new();
+        /// <summary>注册到本播放器的骨骼附加绘制。</summary>
+        private readonly List<SpineBoneDrawHandle> boneDraws = new();
+        /// <summary>每次绘制复用的回调与插槽边界缓冲区。</summary>
+        private readonly List<SpineBoneDrawInvocation> boneDrawInvocations = new();
+        /// <summary>附加绘制专用批次，按需创建并在播放器释放时销毁。</summary>
+        private SpriteBatch boneDrawBatch;
         /// <summary>paused：是否暂停时间推进；disposed：此对象是否已释放；dispatchingEvents：是否正在派发事件，用于阻止递归派发。</summary>
         private bool paused, disposed, dispatchingEvents;
-        /// <summary>供内部姿势适配器在解除绑定时判断播放器是否已释放。</summary>
-        internal bool IsDisposed => disposed;
+        /// <summary>播放器是否已经释放；外部姿势适配器可在解除绑定前检查。</summary>
+        public bool IsDisposed => disposed;
         /// <summary>时间推进倍率，1 为原速。</summary>
         private float timeScale = 1f;
         /// <summary>本实例的骨架，可访问插槽、皮肤、约束；骨架内部使用 Spine 的 Y 向上坐标。</summary>
@@ -128,8 +134,8 @@ namespace CharacterRely.Animation
         /// <summary>接收生命周期和模型自定义事件；在本次播放或更新操作的姿势计算完成后通知。</summary>
         public event Action<SpineAnimationEvent> AnimationEvent;
 
-        /// <summary>动画及约束算完后的程序姿势层；只改世界矩阵，下一次重算自然恢复动画。</summary>
-        internal event Action WorldPoseApplied;
+        /// <summary>动画及约束算完后的程序姿势层。可在回调中修改骨骼世界矩阵；不要在回调中再次调用 RefreshWorldPose。</summary>
+        public event Action WorldPoseApplied;
 
         /// <summary>基于共享模型创建独立骨架与动画状态，选择初始皮肤并登记事件回调。</summary>
         internal SpinePlayer(SpineAsset asset, string skinName)
@@ -258,8 +264,8 @@ namespace CharacterRely.Animation
             RefreshWorldPose();
         }
 
-        /// <summary>重新计算世界姿势并应用程序手臂；不推进动画时间，不改变骨骼局部动画数据。</summary>
-        internal void RefreshWorldPose()
+        /// <summary>重新计算骨骼世界姿势并触发 WorldPoseApplied；不推进动画时间。直接修改局部骨骼后可调用。</summary>
+        public void RefreshWorldPose()
         {
             CheckAlive();
             Skeleton.UpdateWorldTransform();
@@ -352,8 +358,138 @@ namespace CharacterRely.Animation
             if (WorldPoseApplied != null) RefreshWorldPose();
             var world = Matrix.CreateScale(scale, -scale, 1f) * Matrix.CreateRotationZ(rotation)
                 * Matrix.CreateTranslation(position.X, position.Y, 0f);
+            Matrix drawTransform = world * (viewMatrix ?? Matrix.Identity);
             CollectGeometry(slotFilter);
-            SpineRenderer.Draw(graphicsDevice, geometry, world * (viewMatrix ?? Matrix.Identity), color ?? Color.White);
+            boneDrawInvocations.Clear();
+            if (boneDraws.Count > 0)
+            {
+                if (boneDrawBatch == null || boneDrawBatch.IsDisposed || boneDrawBatch.GraphicsDevice != graphicsDevice)
+                {
+                    boneDrawBatch?.Dispose();
+                    boneDrawBatch = new SpriteBatch(graphicsDevice);
+                }
+                CollectBoneDrawInvocations(graphicsDevice, boneDrawBatch, world, viewMatrix ?? Matrix.Identity);
+            }
+            try { SpineRenderer.Draw(graphicsDevice, geometry, drawTransform, color ?? Color.White, boneDraws: boneDrawInvocations); }
+            finally { boneDrawInvocations.Clear(); }
+        }
+
+        /// <summary>
+        /// 注册一个绘制回调，并把它放到该骨骼影响的部件之前或之后。
+        /// 位置修正使用骨骼局部坐标，单位为 Spine 模型单位；释放返回的句柄即可取消。
+        /// 回调只绘制，不推进动画、不再次绘制此播放器，也不切换 RT。
+        /// 当前可见部件不受该骨骼及其子骨骼影响时，跳过此回调。
+        /// </summary>
+        /// <param name="boneName">挂点骨骼名称。</param>
+        /// <param name="order">位于相关部件之前或之后。</param>
+        /// <param name="positionCorrection">骨骼局部偏移，Spine 模型单位，X 沿骨骼长度，Y 向上。</param>
+        /// <param name="draw">使用上下文的 Position 和 TransformMatrix 绘制，自行配对 Begin/End。</param>
+        /// <param name="drawRadius">为像素 RT 预留的绘制半径，游戏像素；默认 64，特效更大时提高。</param>
+        public SpineBoneDrawHandle RegisterBoneDraw(string boneName, BoneDrawOrder order,
+            Vector2 positionCorrection, Action<SpineBoneDrawContext> draw, float drawRadius = 64f)
+        {
+            CheckAlive();
+            ArgumentException.ThrowIfNullOrWhiteSpace(boneName);
+            ArgumentNullException.ThrowIfNull(draw);
+            if (!float.IsFinite(positionCorrection.X) || !float.IsFinite(positionCorrection.Y))
+                throw new ArgumentOutOfRangeException(nameof(positionCorrection));
+            if (!float.IsFinite(drawRadius) || drawRadius < 0f)
+                throw new ArgumentOutOfRangeException(nameof(drawRadius));
+            if (order is not BoneDrawOrder.BehindBone and not BoneDrawOrder.OverBone)
+                throw new ArgumentOutOfRangeException(nameof(order));
+            if (Skeleton.FindBone(boneName) == null)
+                throw new ArgumentException($"骨骼 '{boneName}' 不存在。", nameof(boneName));
+
+            var handle = new SpineBoneDrawHandle(this, boneName, order, positionCorrection, draw, drawRadius);
+            boneDraws.Add(handle);
+            return handle;
+        }
+
+        /// <summary>供角色基类决定是否需要为附加回调准备 SpriteBatch。</summary>
+        internal bool HasBoneDraws => boneDraws.Count > 0;
+
+        /// <summary>从播放器取消已释放的回调句柄。</summary>
+        internal void RemoveBoneDraw(SpineBoneDrawHandle handle) => boneDraws.Remove(handle);
+
+        private void CollectBoneDrawInvocations(GraphicsDevice device, SpriteBatch batch, Matrix world, Matrix viewMatrix)
+        {
+            for (int registrationIndex = 0; registrationIndex < boneDraws.Count; registrationIndex++)
+            {
+                SpineBoneDrawHandle handle = boneDraws[registrationIndex];
+                if (handle.IsDisposed || handle.DrawAction == null) continue;
+
+                Bone targetBone = Skeleton.FindBone(handle.BoneName);
+                if (targetBone == null) continue;
+                int firstCommand = -1;
+                int lastCommand = -1;
+                for (int commandIndex = 0; commandIndex < geometry.Count; commandIndex++)
+                {
+                    Slot slot = Skeleton.FindSlot(geometry.Commands[commandIndex].SlotName);
+                    if (slot == null || !SlotIsDrivenByBone(slot, targetBone)) continue;
+                    if (firstCommand < 0) firstCommand = commandIndex;
+                    lastCommand = commandIndex;
+                }
+
+                // 当前姿势没有绘制受此骨骼影响的插槽时，不生成脱离部件的回调。
+                if (firstCommand < 0) continue;
+
+                // 骨骼局部和世界姿势使用 Y 向上的坐标，与骨架顶点变换保持一致。
+                Matrix boneToSkeleton = new(
+                    targetBone.A, targetBone.C, 0f, 0f,
+                    targetBone.B, targetBone.D, 0f, 0f,
+                    0f, 0f, 1f, 0f,
+                    targetBone.WorldX, targetBone.WorldY, 0f, 1f);
+                Matrix boneToDrawTarget = boneToSkeleton * world;
+                Vector2 position = Vector2.Transform(handle.PositionCorrection, boneToDrawTarget);
+                int insertionIndex = handle.Order == BoneDrawOrder.BehindBone
+                    ? firstCommand
+                    : lastCommand + 1;
+                var context = new SpineBoneDrawContext(device, batch, handle.BoneName,
+                    position, handle.PositionCorrection, boneToDrawTarget, viewMatrix);
+                boneDrawInvocations.Add(new SpineBoneDrawInvocation(insertionIndex, context, handle));
+            }
+        }
+
+        private bool SlotIsDrivenByBone(Slot slot, Bone targetBone)
+        {
+            if (slot.Attachment is VertexAttachment vertexAttachment && vertexAttachment.Bones is { Length: > 0 } bones)
+            {
+                for (int index = 0; index < bones.Length;)
+                {
+                    int influenceCount = bones[index++];
+                    if (influenceCount < 0 || influenceCount > bones.Length - index) break;
+                    for (int influence = 0; influence < influenceCount; influence++)
+                    {
+                        int boneIndex = bones[index++];
+                        if ((uint)boneIndex >= (uint)Skeleton.Bones.Count) continue;
+                        if (IsBoneWithinSubtree(Skeleton.Bones.Items[boneIndex], targetBone)) return true;
+                    }
+                }
+                return false;
+            }
+            return IsBoneWithinSubtree(slot.Bone, targetBone);
+        }
+
+        private static bool IsBoneWithinSubtree(Bone bone, Bone ancestor)
+        {
+            for (Bone current = bone; current != null; current = current.Parent)
+                if (ReferenceEquals(current, ancestor)) return true;
+            return false;
+        }
+
+        /// <summary>扩大像素 RT 边界，容纳骨骼挂点附近的附加绘制；drawRadius 使用游戏像素。</summary>
+        internal void ExpandBoneDrawBounds(float scale, ref Vector2 minimum, ref Vector2 maximum)
+        {
+            foreach (SpineBoneDrawHandle handle in boneDraws)
+            {
+                Bone bone = Skeleton.FindBone(handle.BoneName);
+                if (bone == null || !bone.Active) continue;
+                bone.LocalToWorld(handle.PositionCorrection.X, handle.PositionCorrection.Y, out float x, out float y);
+                Vector2 center = new Vector2(x, -y) * scale;
+                Vector2 radius = new Vector2(handle.DrawRadius);
+                minimum = Vector2.Min(minimum, center - radius);
+                maximum = Vector2.Max(maximum, center + radius);
+            }
         }
 
         /// <summary>按当前骨架姿势和可选插槽筛选收集可绘制几何，不推进播放时间。</summary>
@@ -377,6 +513,15 @@ namespace CharacterRely.Animation
             disposed = true;
             AnimationEvent = null;
             WorldPoseApplied = null;
+            foreach (SpineBoneDrawHandle handle in boneDraws)
+                handle.Invalidate();
+            boneDraws.Clear();
+            boneDrawInvocations.Clear();
+            // 播放器可能随模组在后台线程卸载；只把旧批次的显存释放排到主线程。
+            var oldBatch = boneDrawBatch;
+            boneDrawBatch = null;
+            if (oldBatch != null)
+                Terraria.Main.QueueMainThreadAction(oldBatch.Dispose);
             state.ClearTracks();
             pendingEvents.Clear();
             geometry.Clear();

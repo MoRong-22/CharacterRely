@@ -8,9 +8,14 @@ namespace CharacterRely.Content.ModCharacter;
 /// <summary>角色模组传给选人界面的资料。Id 在存档和联机同步中保持稳定。</summary>
 public sealed class CharacterDefinition
 {
+    /// <summary>此角色的选人背景、强调色、预览设置和技能介绍扩展。</summary>
+    public global::CharacterRely.UI.CharacterSelection.CharacterSelectionPresentation Selection { get; } = new();
+
     public string Id { get; }
-    public string Name { get; }
-    public string Description { get; }
+    private readonly DisplayText name;
+    public string Name => name.Value;
+    private readonly DisplayText description;
+    public string Description => description.Value;
     public string IconPath { get; }
     public Type CharacterType { get; }
     private readonly Func<CharacterLib> getTemplate;
@@ -19,8 +24,8 @@ public sealed class CharacterDefinition
         Type characterType, Func<CharacterLib> getTemplate)
     {
         Id = id;
-        Name = name;
-        Description = description;
+        this.name = new DisplayText(name);
+        this.description = new DisplayText(description);
         IconPath = iconPath;
         CharacterType = characterType;
         this.getTemplate = getTemplate;

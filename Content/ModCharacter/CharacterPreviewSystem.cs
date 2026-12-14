@@ -10,6 +10,7 @@ using Terraria.UI;
 namespace CharacterRely.Content.ModCharacter;
 
 /// <summary>给原版选人界面的角色卡片接入 Spine 预览，保留原来的卡片和按钮。</summary>
+[Autoload(false)]
 public sealed class CharacterPreviewSystem : ModSystem
 {
     public override void Load()

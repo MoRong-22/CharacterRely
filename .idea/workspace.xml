@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="bfef8945-b295-45d4-8a44-53a384761cd8" name="更改" comment="">
+      <change beforePath="$PROJECT_DIR$/Animation/CharacterPixelOutline.fx" beforeDir="false" afterPath="$PROJECT_DIR$/Animation/CharacterPixelOutline.fx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Animation/CharacterPixelOutline.xnb" beforeDir="false" afterPath="$PROJECT_DIR$/Animation/CharacterPixelOutline.xnb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Animation/SpinePixelTarget.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Animation/SpinePixelTarget.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Animation/SpinePlayer.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Animation/SpinePlayer.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Animation/SpineRender.fx" beforeDir="false" afterPath="$PROJECT_DIR$/Animation/SpineRender.fx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Animation/SpineRender.xnb" beforeDir="false" afterPath="$PROJECT_DIR$/Animation/SpineRender.xnb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Animation/SpineRenderer.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Animation/SpineRenderer.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/CharacterRely.cs" beforeDir="false" afterPath="$PROJECT_DIR$/CharacterRely.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/CharacterRely.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/CharacterRely.csproj" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Content/ModCharacter/CharacterHeldItemDrawSystem.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Content/ModCharacter/CharacterHeldItemDrawSystem.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Content/ModCharacter/CharacterLib.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Content/ModCharacter/CharacterLib.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Content/ModCharacter/CharacterPixelRenderSystem.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Content/ModCharacter/CharacterPixelRenderSystem.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Content/ModCharacter/CharacterPreviewSystem.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Content/ModCharacter/CharacterPreviewSystem.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Content/ModCharacter/CharacterRegistry.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Content/ModCharacter/CharacterRegistry.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Content/ModCharacter/CharacterSelectionPlayer.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Content/ModCharacter/CharacterSelectionPlayer.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Content/ModCharacter/CharacterSelectionUISystem.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Content/ModCharacter/CharacterSelectionUISystem.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Content/SkillSystem/Skill.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Content/SkillSystem/Skill.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Content/SkillSystem/SkillBarSystem.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Content/SkillSystem/SkillBarSystem.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Content/SkillSystem/SkillInfo.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Content/SkillSystem/SkillInfo.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Content/SkillSystem/SkillKeybindSystem.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Content/SkillSystem/SkillKeybindSystem.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Folder.DotSettings.user" beforeDir="false" afterPath="$PROJECT_DIR$/Folder.DotSettings.user" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Localization/en-US_Mods.CharacterRely.hjson" beforeDir="false" afterPath="$PROJECT_DIR$/Localization/en-US_Mods.CharacterRely.hjson" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Localization/zh-Hans_Mods.CharacterRely.hjson" beforeDir="false" afterPath="$PROJECT_DIR$/Localization/zh-Hans_Mods.CharacterRely.hjson" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bin/Debug/net8.0/CharacterRely.dll" beforeDir="false" afterPath="$PROJECT_DIR$/bin/Debug/net8.0/CharacterRely.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bin/Debug/net8.0/CharacterRely.pdb" beforeDir="false" afterPath="$PROJECT_DIR$/bin/Debug/net8.0/CharacterRely.pdb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/build.txt" beforeDir="false" afterPath="$PROJECT_DIR$/build.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/description.txt" beforeDir="false" afterPath="$PROJECT_DIR$/description.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/description_workshop.txt" beforeDir="false" afterPath="$PROJECT_DIR$/description_workshop.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/icon.png" beforeDir="false" afterPath="$PROJECT_DIR$/icon.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/icon_small.png" beforeDir="false" afterPath="$PROJECT_DIR$/icon_small.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/CharacterRely.Library.dll" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/CharacterRely.Library.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.AssemblyInfo.cs" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.AssemblyInfo.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.AssemblyInfoInputs.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.AssemblyInfoInputs.cache" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.GeneratedMSBuildEditorConfig.editorconfig" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.GeneratedMSBuildEditorConfig.editorconfig" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.assets.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.assets.cache" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.csproj.AssemblyReference.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.csproj.AssemblyReference.cache" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.csproj.CoreCompileInputs.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.csproj.CoreCompileInputs.cache" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.dll" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.pdb" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.pdb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.sourcelink.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net8.0/CharacterRely.sourcelink.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net8.0/ref/CharacterRely.dll" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net8.0/ref/CharacterRely.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Debug/net8.0/refint/CharacterRely.dll" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Debug/net8.0/refint/CharacterRely.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/rider.project.model.nuget.info" beforeDir="false" afterPath="$PROJECT_DIR$/obj/rider.project.model.nuget.info" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/rider.project.restore.info" beforeDir="false" afterPath="$PROJECT_DIR$/obj/rider.project.restore.info" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
+  "lastFilter": {
+    "state": "OPEN",
+    "assignee": "MoRong-22"
+  }
+}]]></component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/MoRong-22/CharacterRely.git",
+    "accountId": "0868ac2d-65c2-4c92-94f1-1a73a90d4205"
+  }
+}]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 5,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3Mu8m3odBGOQo2Q23j6gbBRYBzP" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.cidr.known.project.marker": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.readMode.enableVisualFormatting": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "cidr.known.project.marker": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "master",
+    "vue.rearranger.settings.migration": "true"
+  }
+}]]></component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="默认任务">
+      <changelist id="bfef8945-b295-45d4-8a44-53a384761cd8" name="更改" comment="" />
+      <created>1796189253249</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1796189253249</updated>
+      <workItem from="1796189254217" duration="10000" />
+      <workItem from="1796293615448" duration="7000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="UnityProjectConfiguration" hasMinimizedUI="false" />
+  <component name="VcsManagerConfiguration">
+    <option name="CLEAR_INITIAL_COMMIT_MESSAGE" value="true" />
+  </component>
+  <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <breakpoint enabled="true" type="DotNet_Exception_Breakpoints">
+          <properties exception="System.OperationCanceledException" breakIfHandledByOtherCode="false" displayValue="System.OperationCanceledException" />
+          <option name="timeStamp" value="1" />
+        </breakpoint>
+        <breakpoint enabled="true" type="DotNet_Exception_Breakpoints">
+          <properties exception="System.Threading.Tasks.TaskCanceledException" breakIfHandledByOtherCode="false" displayValue="System.Threading.Tasks.TaskCanceledException" />
+          <option name="timeStamp" value="2" />
+        </breakpoint>
+        <breakpoint enabled="true" type="DotNet_Exception_Breakpoints">
+          <properties exception="System.Threading.ThreadAbortException" breakIfHandledByOtherCode="false" displayValue="System.Threading.ThreadAbortException" />
+          <option name="timeStamp" value="3" />
+        </breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
+  </component>
+</project>

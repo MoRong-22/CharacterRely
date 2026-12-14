@@ -1,1 +1,59 @@
-This description will show up on the steam page, check out https://steamcommunity.com/comment/Guide/formattinghelp.
+[h1]CharacterRely · 角色模组依赖库[/h1]
+让你制作的角色走进泰拉瑞亚。
+
+CharacterRely 模组 为角色模组提供共用的注册、选择、Spine2D 动画、技能与 UI 框架。角色作者可以在这套基础上制作自己的角色外观、动作和战斗玩法。
+
+[h2]目前支持：单 Spine2D 模型角色[/h2]
+当前已实现[b]每个角色使用一套 Spine2D 骨架模型[/b]，通过动画切换与多轨播放表现不同动作。例如，让下半身保持移动，上半身同时进行攻击。
+
+“单模型”指每个角色的模型结构。你可以安装多个角色模组，角色作者也可以注册多个角色。[b]单模型的多轨动画已支持；一个角色管理多套模型属于后续计划。[/b]
+
+[h2]给玩家：选择你的角色[/h2]
+[list]
+[*]启用 CharacterRely 和依赖本库的角色模组。
+[*]在新建人物时进入角色选择，左侧查看角色动画，右侧查看角色资料、主动技能与被动技能；点击技能可阅读对应介绍。
+[*]确认后，每个人物绑定一名角色，选择结果随人物存档保存。
+[*]进入世界后，通过技能栏查看冷却、充能与技能信息。
+[/list]
+可选角色由已安装的角色模组提供。库内另附开发测试角色和示例，供作者学习接入方式。
+
+[h2]目前提供的系统[/h2]
+[list]
+[*][b]角色注册系统[/b]：使用统一的角色基类和注册入口，将角色资料、模型、技能与选角界面连接起来。
+[*][b]Spine2D 动画系统[/b]：基于 Spine 3.8.75，加载匹配版本导出的 JSON / SKEL 骨架、ATLAS 图集描述及对应贴图，支持播放、循环、过渡、进度与动画事件。
+[*][b]动作状态机[/b]：支持自定义状态和多轨独立控制，可在同一模型上组合移动、攻击、技能等动作。上下半身配合需要模型的动画关键帧共同设计。
+[*][b]骨骼与绘制系统[/b]：支持骨骼旋转、部件显隐、条件转头、骨骼变换查询；可按骨骼挂点添加绘制委托，调整偏移和前后遮挡关系。角色缩放、像素化与描边也可配置。
+[*][b]原版物品动作适配[/b]：提供通用物品使用动作和手持物品位置绑定，方便角色与 Terraria 原版物品配合。
+[*][b]挥砍工具[/b]：内置 SwingHelper，提供挥动轨迹、3D 投影、刀光与玩家前后遮挡相关功能。
+[/list]
+
+[h2]模块化技能：玩法由角色作者决定[/h2]
+[list]
+[*][b]4 个主动技能槽[/b]：候选技能数量不限，默认按键为 Z / X / C / V，可在控制设置中修改。右键槽位更换技能，鼠标悬停查看介绍、冷却和充能。
+[*][b]独立的技能逻辑[/b]：各技能可定义释放条件、持续过程、结束处理、冷却与充能，并向选角界面和技能栏提供说明信息。
+[*][b]不限数量的被动技能[/b]：独立注册，不占主动技能槽位，提供启用、生效、更新和停用入口。
+[*][b]可选的 Cost 资源[/b]：可以完全关闭，也可以自定义上限、初始值、命中奖励和定时恢复。生命、魔力等消耗由作者在自己的技能逻辑中实现，角色无需统一采用攒点放技能的玩法。
+[/list]
+
+[h2]给开发者：主要接口入口[/h2]
+[list]
+[*][b]定义与注册角色[/b]：继承 CharacterLib，通过 CharacterRegistry.Register 注册角色；IsSelected 用于判断该玩家是否选择此角色。
+[*][b]注入资源与控制动作[/b]：重写 LoadAnimationAsset，使用 SpineAsset.Load 加载资源；通过 PlayAnimation 和 GetAnimationStateMachine 控制动画及分轨状态机。
+[*][b]控制骨骼与部件[/b]：SetHandRotation 调整手部旋转，UpdateHeadLookAtMouse 控制满足条件时朝向鼠标；Animator 提供骨骼旋转偏移、局部变换查询和插槽显隐接口。
+[*][b]附加骨骼特效[/b]：RegisterBoneDraw 接收骨骼名称、前后绘制顺序、位置修正和绘制委托，便于给手、脚等部位添加效果。
+[*][b]注册与使用技能[/b]：CreateSkills / CreatePassiveSkills 提供主动和被动技能；GetSkill、TryUseSkill、TryEquipSkill 用于查询、释放与装配。RestoreCost、SetCost、TrySpendCost 可供自定义资源逻辑使用。
+[*][b]定制选角界面[/b]：CharacterSelectionUI.Defaults 配置共用样式，CharacterDefinition.Selection 配置单个角色。可设置 BackgroundTexture、布局与预览参数，使用 ModifySkillDescription 修改介绍，或通过 CreatePreview、Configure 替换预览和添加控件。
+[*][b]选角背景着色器入口[/b]：BackgroundShader 配合 CharacterSelectionShader.SetParameters 设置背景效果及其参数。
+[*][b]定制技能栏[/b]：实现 ISkillBarStyle，通过 SkillBarDrawing.RegisterStyle 注册角色专用布局、绘制和鼠标命中规则；也可使用背景与前景绘制扩展。
+[/list]
+具体角色的骨骼名称、动作关键帧、伤害计算与特效内容由角色作者提供。Spine 资源需要与运行时版本匹配，不能直接加载 .spine 编辑工程或 4.x 骨架。
+
+[h2]后续计划[/h2]
+[list]
+[*][b]拥有专属物品的角色[/b]：进一步完善角色与专属武器、物品及技能之间的联动，让角色玩法拥有更完整的接入方式。
+[*][b]多 Spine2D 模型角色[/b]：支持一个角色管理、切换多套模型，用于不同形态和表现需求。
+[/list]
+以上为后续开发方向，当前版本以[b]单模型角色、多轨动作和模块化技能[/b]为基础继续完善。
+
+[h2]反馈[/h2]
+欢迎反馈使用问题。遇到报错时，请附上 tModLoader 版本、所用角色模组、复现步骤和 client.log 中的相关报错，方便定位。

@@ -1,1 +1,29 @@
-Modify this file with a description of your mod.
+CharacterRely · 角色模组依赖库
+作者：mokou
+
+CharacterRely 是为 Terraria 角色模组提供基础功能的前置库，统一处理角色注册与选择、Spine2D 动画、动作状态机、主动与被动技能，以及相关 UI。角色作者可以在此基础上制作自己的外观、动作和玩法。
+
+【目前支持的角色形式】
+当前已实现单 Spine2D 模型角色：每个角色使用一套骨架模型，并在同一模型上播放、切换和叠加动作。单模型支持多轨动画，例如下半身移动时，上半身同时攻击。可以安装多个角色模组并注册多个角色；“单模型”指每个角色的模型结构。
+
+【角色注册与选择】
+玩家在新建人物时选择角色，查看动画预览、角色资料和技能介绍，确认后每个人物绑定一名角色并随存档保存。开发者通过 CharacterLib 定义角色，使用 CharacterRegistry 注册并接入选角界面。
+
+【动画与绘制】
+内置基于 Spine 3.8.75 的播放器，加载匹配版本导出的 JSON / SKEL、ATLAS 和贴图。支持动画过渡、播放进度、事件与多轨状态机；提供骨骼旋转、部件显隐、条件转头、骨骼变换查询和挂点绘制接口。可在骨骼前后绘制附加效果，配置角色缩放、像素化与描边。另有原版物品动作适配、手持物品位置绑定，以及 SwingHelper 挥砍、3D 投影和刀光工具。
+
+【模块化技能】
+角色拥有 4 个主动技能装配槽，候选技能数量不限，默认按键 Z / X / C / V，可重新绑定。技能栏展示冷却与充能，悬停查看介绍，右键更换技能。被动技能独立注册，不占主动槽位，数量不限。
+Cost 为可选资源机制，可关闭或自定义上限、初始值、命中恢复与定时恢复；生命、魔力等消耗可由角色作者自行实现。技能玩法与数值由各角色模组决定。
+
+【主要开发接口】
+• 资源与动作：LoadAnimationAsset / SpineAsset.Load、PlayAnimation、GetAnimationStateMachine。
+• 骨骼与特效：SetHandRotation、UpdateHeadLookAtMouse、RegisterBoneDraw。
+• 技能与被动：CreateSkills / CreatePassiveSkills、TryUseSkill、TryEquipSkill。
+• 选角 UI：CharacterSelectionUI.Defaults 配置共用样式，CharacterDefinition.Selection 配置单个角色；支持背景贴图、布局、预览、技能介绍与背景着色器扩展，也可添加自己的 UI 控件。
+• 技能栏：通过 ISkillBarStyle 和 SkillBarDrawing 注册角色专用的布局与绘制样式。
+
+【后续计划】
+继续扩展拥有专属物品的角色，完善角色、专属物品与技能之间的联动；支持一个角色管理、切换多套 Spine2D 模型，用于不同形态与表现需求。这两项属于后续开发方向，当前版本以单模型角色为基础。
+
+请配合使用本库的角色模组游玩。具体角色资源、技能和特效由角色模组提供；库内附有开发测试角色与示例，供作者参考。Spine 资源需与运行时版本匹配，不能直接加载 .spine 工程文件或 4.x 骨架。

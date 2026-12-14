@@ -15,9 +15,11 @@ public abstract class PassiveSkill
     /// <summary>角色内唯一的稳定 ID，区分大小写。</summary>
     public string Id { get; }
     /// <summary>供角色界面展示的名称。</summary>
-    public string Name { get; }
+    private readonly DisplayText name;
+    public string Name => name.Value;
     /// <summary>供角色界面展示的介绍。</summary>
-    public string Description { get; }
+    private readonly DisplayText description;
+    public string Description => description.Value;
     /// <summary>可选图标路径，不含扩展名。</summary>
     public string IconPath { get; }
     /// <summary>所属角色；角色调用 CreatePassiveSkills 后绑定。</summary>
@@ -33,8 +35,8 @@ public abstract class PassiveSkill
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(description);
         Id = id;
-        Name = name;
-        Description = description;
+        this.name = new DisplayText(name);
+        this.description = new DisplayText(description);
         IconPath = iconPath;
     }
 

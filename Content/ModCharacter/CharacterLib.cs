@@ -14,7 +14,7 @@ namespace CharacterRely.Content.ModCharacter
     /// 角色动画基类：每种角色共享资源，每个 Player 独立播放。
     /// 首次访问 Animator 或 PlayAnimation 时创建播放器；PostUpdate 自动推进，绘制由调用方安排。
     /// </summary>
-    public abstract class CharacterLib : ModPlayer
+    public abstract partial class CharacterLib : ModPlayer
     {
         /// <summary>按角色类型保存的共享模型资源。</summary>
         private static readonly Dictionary<Type, SpineAsset> animationAssets = new();
@@ -97,15 +97,22 @@ namespace CharacterRely.Content.ModCharacter
             clone.animator = null;
             clone.animationStateMachines = null;
             clone.vanillaItemActions = null;
+            clone.headLook = null;
             clone.skills = null;
             clone.passiveSkills = null;
             clone.releasingSkills = false;
             clone.releasingPassiveSkills = false;
+            clone.equippedSkills = null;
+            clone.equippedSkillsView = null;
+            clone.changingEquipment = false;
+            clone.invokingSkill = false;
+            clone.ResetCostState();
             return clone;
         }
 
         /// <summary>
-        /// 注入技能数组，顺序也是以后 UI 的展示顺序。每次返回 new 出来的技能实例。
+        /// 注册任意数量的可选主动技能，顺序也是 UI 展示顺序；默认装配前四个。
+        /// 每次返回 new 出来的技能实例，玩家可以从完整列表更换装配。
         /// 主菜单读取说明时也会调用此方法，只构造技能，不访问 Player 或 Animator。
         /// </summary>
         protected virtual Skill[] CreateSkills() => Array.Empty<Skill>();
@@ -157,7 +164,7 @@ namespace CharacterRely.Content.ModCharacter
             }
         }
 
-        /// <summary>被动列表不受五个主动技能槽限制；模板可读取名称、描述和图标，不会启动效果。</summary>
+        /// <summary>被动列表不受四个主动技能槽限制；模板可读取名称、描述和图标，不会启动效果。</summary>
         public IReadOnlyList<PassiveSkill> PassiveSkills
         {
             get
@@ -195,11 +202,11 @@ namespace CharacterRely.Content.ModCharacter
             return null;
         }
 
-        /// <summary>按技能 ID 尝试释放；不存在或当前不能释放时返回 false。</summary>
+        /// <summary>按技能 ID 尝试释放；必须已装配，且满足 Cost、充能及技能自身条件。</summary>
         public bool TryUseSkill(string id) => CanUseSkills && (GetSkill(id)?.TryUse() ?? false);
 
-        /// <summary>按数组下标尝试释放；无效下标返回 false，适合以后 UI 或按键绑定。</summary>
-        public bool TryUseSkill(int index) => CanUseSkills && (uint)index < (uint)Skills.Count && Skills[index].TryUse();
+        /// <summary>按装配槽位（0～3）尝试释放；空槽或无效槽位返回 false。</summary>
+        public bool TryUseSkill(int index) => CanUseSkills && (GetEquippedSkill(index)?.TryUse() ?? false);
 
         /// <summary>只更新已经创建的技能；读取 UI 信息不会自动激活或播放技能。</summary>
         private void UpdateSkills()
@@ -247,6 +254,8 @@ namespace CharacterRely.Content.ModCharacter
             {
                 foreach (Skill skill in skills) skill.Release();
                 skills = null;
+                equippedSkills = null;
+                equippedSkillsView = null;
             }
             finally { releasingSkills = false; }
         }
@@ -342,6 +351,7 @@ namespace CharacterRely.Content.ModCharacter
         public sealed override void PostUpdate()
         {
             if (!IsSelected) return;
+            UpdateCostRegeneration();
             UpdateSkills();
             UpdatePassiveSkills();
             UpdateAnimation();
@@ -360,7 +370,15 @@ namespace CharacterRely.Content.ModCharacter
                 Player.invis = true;
                 for (int i = 0; i < Player.hideVisibleAccessory.Length; i++)
                     Player.hideVisibleAccessory[i] = true;
+                // 头盔有前后两层，隐身状态不会自动屏蔽全部盔甲绘制。
+                PlayerDrawLayers.Head.Hide();
+                PlayerDrawLayers.HeadBack.Hide();
                 PlayerDrawLayers.Torso.Hide();
+                // 胸甲后臂由 Skin 绘制，前臂和衣摆也各有独立图层。
+                PlayerDrawLayers.Skin.Hide();
+                PlayerDrawLayers.ArmOverItem.Hide();
+                PlayerDrawLayers.ArmorLongCoat.Hide();
+                PlayerDrawLayers.Robe.Hide();
                 PlayerDrawLayers.Leggings.Hide();
                 PlayerDrawLayers.HandOnAcc.Hide();
                 PlayerDrawLayers.OffhandAcc.Hide();
@@ -384,6 +402,10 @@ namespace CharacterRely.Content.ModCharacter
         /// <summary>默认将角色本体与外描边合成到游戏像素栅格；重写为 false 使用原始 Spine 绘制。</summary>
         public virtual bool UsePixelRendering => true;
 
+        /// <summary>合并角色作者设置与本机开关，RT 准备和最终绘制使用同一判断。</summary>
+        internal bool PixelRenderingEnabled => UsePixelRendering
+            && ModContent.GetInstance<CharacterClientConfig>().EnablePixelRendering;
+
         /// <summary>每个像素格占用的游戏像素数，默认 1，保留细节；大于 1 才进一步合并像素。</summary>
         public virtual int PixelSize => 1;
 
@@ -397,7 +419,7 @@ namespace CharacterRely.Content.ModCharacter
         public virtual void DrawCharacter(GraphicsDevice graphicsDevice)
         {
             if (!IsSelected || !IsDrawEnabled || Main.dedServ || Player.dead) return;
-            if (UsePixelRendering)
+            if (PixelRenderingEnabled)
             {
                 ModContent.GetInstance<CharacterPixelRenderSystem>().Draw(this, graphicsDevice);
                 return;
@@ -406,6 +428,19 @@ namespace CharacterRely.Content.ModCharacter
             Animator.Draw(graphicsDevice, Player.Bottom - Main.screenPosition, scale: CharacterScale,
                 viewMatrix: Main.GameViewMatrix.TransformationMatrix);
         }
+
+        /// <summary>
+        /// 注册骨骼附加绘制。回调位于目标骨骼相关部件之前或之后，每帧跟随动画绘制。
+        /// 通常在 UpdateAnimation 中首次注册并保存返回句柄；释放动画时句柄自动失效。
+        /// </summary>
+        /// <param name="boneName">模型中的骨骼名，例如 front_hand 或 front_foot。</param>
+        /// <param name="order">BehindBone 会被骨骼部件遮挡；OverBone 会绘制在骨骼部件上方。</param>
+        /// <param name="positionCorrection">骨骼局部坐标修正量，单位为 Spine 模型单位，Y 轴向上。</param>
+        /// <param name="draw">绘制回调；使用回调提供的 Position 和 TransformMatrix，自己成对调用 SpriteBatch.Begin/End。</param>
+        /// <param name="drawRadius">为回调预留的半径，单位为游戏像素；超出此范围的绘制可能被像素 RT 裁掉。</param>
+        public SpineBoneDrawHandle RegisterBoneDraw(string boneName, BoneDrawOrder order,
+            Vector2 positionCorrection, Action<SpineBoneDrawContext> draw, float drawRadius = 64f)
+            => Animator.RegisterBoneDraw(boneName, order, positionCorrection, draw, drawRadius);
 
         /// <summary>切换到其他角色时清理本实例的技能、被动和动画状态。</summary>
         internal void OnDeselected()
@@ -418,6 +453,8 @@ namespace CharacterRely.Content.ModCharacter
         /// <summary>停用角色或丢弃预览时释放此实例；下次访问 Animator 会重新创建。</summary>
         public void ReleaseAnimation()
         {
+            headLook?.Dispose();
+            headLook = null;
             vanillaItemActions?.Dispose();
             vanillaItemActions = null;
             animator?.Dispose();

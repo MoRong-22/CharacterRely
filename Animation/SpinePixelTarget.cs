@@ -25,6 +25,7 @@ internal sealed class SpinePixelTarget : IDisposable
         if (!float.IsFinite(scale) || scale <= 0f) throw new ArgumentOutOfRangeException(nameof(scale));
         if (!float.IsFinite(screenScale) || screenScale <= 0f) throw new ArgumentOutOfRangeException(nameof(screenScale));
         if (!float.IsFinite(outlineWidth) || outlineWidth < 0f) throw new ArgumentOutOfRangeException(nameof(outlineWidth));
+        animator.RefreshWorldPose();
         animator.Skeleton.GetBounds(out float x, out float y, out float width, out float height, ref boundsBuffer);
         if (!float.IsFinite(x) || !float.IsFinite(y) || !float.IsFinite(width) || !float.IsFinite(height)
             || width <= 0f || height <= 0f)
@@ -32,11 +33,14 @@ internal sealed class SpinePixelTarget : IDisposable
 
         // 每个输出像素格对应一个游戏像素；镜头放大时只放大已有像素格，不重新平滑绘制本体。
         // 默认不合并 2×2 像素，保留脸部和发丝可用的游戏像素。
-        // 先以两倍精度合成，再在着色器内归并成一个游戏像素，减少细发丝和眼睛漏采样。
-        resolutionScale = 2f;
+        // 直接按游戏分辨率合成，不使用超采样抗锯齿。
+        resolutionScale = 1f;
         float padding = MathF.Max(pixelSize * 2, MathF.Ceiling(outlineWidth * resolutionScale) + 1f);
-        int neededWidth = RoundSize((MathF.Max(MathF.Abs(x), MathF.Abs(x + width)) * scale * resolutionScale + padding) * 2, pixelSize);
-        int neededHeight = RoundSize((MathF.Max(MathF.Abs(y), MathF.Abs(y + height)) * scale * resolutionScale + padding) * 2, pixelSize);
+        Vector2 minimum = new Vector2(x, -(y + height)) * scale;
+        Vector2 maximum = new Vector2(x + width, -y) * scale;
+        animator.ExpandBoneDrawBounds(scale, ref minimum, ref maximum);
+        int neededWidth = RoundSize((MathF.Max(MathF.Abs(minimum.X), MathF.Abs(maximum.X)) * resolutionScale + padding) * 2, pixelSize);
+        int neededHeight = RoundSize((MathF.Max(MathF.Abs(minimum.Y), MathF.Abs(maximum.Y)) * resolutionScale + padding) * 2, pixelSize);
         if (target == null || target.IsDisposed || target.GraphicsDevice != device ||
             target.Width < neededWidth || target.Height < neededHeight || gridSize != pixelSize)
         {

@@ -5,16 +5,16 @@
 
 	<!-- General -->
 	<PropertyGroup>
-		
+		<!-- 目标框架不依赖 BuildMod 开关，IDE 还原和仅编译 DLL 时也需要。 -->
+		<TargetFramework>net8.0</TargetFramework>
+		<LangVersion>12.0</LangVersion>
 	</PropertyGroup>
 	<ItemGroup>
 	  <Folder Include="Assets\" />
-	  <!-- 公共类型由 DLL 提供，避免与角色模组形成两套注册表和 UI。 -->
-	  <Compile Remove="Animation/**/*.cs;ThirdParty/**/*.cs;Content/ModCharacter/Character*.cs;Content/SkillSystem/Skill*.cs;Content/SkillSystem/PassiveSkill.cs" />
-	  <Reference Include="CharacterRely.Library">
-	    <HintPath>lib\CharacterRely.Library.dll</HintPath>
-	    <Private>false</Private>
-	  </Reference>
+	  <EmbeddedResource Include="Animation/SpineRender.xnb" LogicalName="CharacterRely.SpineRender.xnb" />
+	  <EmbeddedResource Include="Animation/CharacterPixelOutline.xnb" LogicalName="CharacterRely.CharacterPixelOutline.xnb" />
+	  <EmbeddedResource Include="Library/Localization/*.json" LogicalName="CharacterRely.%(Filename).json" />
+	  <EmbeddedResource Include="ThirdParty/Spine/LICENSE.txt" LogicalName="CharacterRely.Spine.LICENSE.txt" />
 	</ItemGroup>
 
 	<!-- References -->

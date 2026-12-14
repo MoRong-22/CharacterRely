@@ -6,6 +6,7 @@ using Terraria.ModLoader.IO;
 namespace CharacterRely.Content.ModCharacter;
 
 /// <summary>每位 Terraria 玩家只存一个已确认的角色 ID。</summary>
+[Autoload(false)]
 public sealed class CharacterSelectionPlayer : ModPlayer
 {
     private const string SaveKey = "CharacterRely.SelectedCharacter";

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using CharacterRely.Content.ModCharacter;
 using Terraria;
 
@@ -22,7 +22,7 @@ public abstract class Skill
     /// <summary>角色内唯一的技能 ID，不使用显示名称作为索引。</summary>
     public string Id => Info.Id;
     /// <summary>技能显示名称。</summary>
-    public string Name => Info.Name;
+    public virtual string Name => Info.Name;
     /// <summary>技能介绍，供角色确认 UI 使用。</summary>
     public string Description => Info.Description;
     /// <summary>完整模组图标路径；未提供时由 UI 自行选择占位图。</summary>
@@ -33,8 +33,16 @@ public abstract class Skill
     public int Count { get; private set; }
     /// <summary>最大充能次数。</summary>
     public int MaxCount => Info.MaxCount;
+    /// <summary>成功释放消耗的角色共享点数，默认使用 Info；可重写实现状态减耗。UI 也会读取，查询时不要修改状态。</summary>
+    public virtual int Cost => Info.Cost;
+    /// <summary>当前实际 Cost 消耗；角色关闭 Cost 时为零，负消耗按零处理。预扣和 UI 使用同一规则。</summary>
+    public int RequiredCost => Owner?.UsesCost == false ? 0 : Math.Max(0, Cost);
+    /// <summary>当前角色是否付得起本技能的 Cost，仅检查资源；不检查冷却、状态或自定义条件。</summary>
+    public bool HasEnoughCost => Owner != null && Owner.CurrentCost >= RequiredCost;
     /// <summary>下一次充能恢复的剩余游戏帧数，0 表示不在充能。</summary>
     public int CooldownRemaining { get; private set; }
+    /// <summary>默认起手即冷却；连段技能可返回 false，在用完次数时调用 StartCooldown，结束时也会兜底启动。</summary>
+    protected virtual bool CooldownStartsOnUse => true;
     /// <summary>本次持续技能已经执行的帧数；即时技能为 0。</summary>
     public int ElapsedTicks { get; private set; }
     /// <summary>持续技能的执行进度，范围 0～1；即时技能为 0。</summary>
@@ -50,27 +58,35 @@ public abstract class Skill
     }
 
     /// <summary>
-    /// 尝试释放。未启用角色、玩家死亡、正在执行、无充能或自定义条件不满足时返回 false。
-    /// OnUse 返回 true 后才消耗充能；执行当前实例逻辑，不自动发送多人网络消息。
+    /// 尝试释放。必须装配，且角色启用、存活、有充能和足够 Cost，并满足自定义条件。
+    /// OnUse 返回 true 后才消耗充能；失败或抛异常会退还预扣的 Cost。效果网络同步由技能自己负责。
     /// </summary>
     public bool TryUse()
     {
-        if (released || invoking || Owner == null || !Owner.CanUseSkills || IsActive || Count <= 0)
+        if (released || invoking || Owner == null || !Owner.CanUseSkills || IsActive || Count <= 0
+            || !Owner.IsSkillEquipped(this) || !HasEnoughCost)
             return false;
         invoking = true;
+        bool reserved = false, succeeded = false;
+        int reservedCost = 0;
         try
         {
-            if (!CanUse() || !OnUse() || released) return false;
+            if (!CanUse() || released || !(reserved = Owner.BeginSkillUse(this, out reservedCost))) return false;
+            if (!OnUse() || released) return false;
             Count--;
             ElapsedTicks = 0;
             IsActive = Info.DurationTicks > 0;
             if (Info.CooldownTicks == 0)
                 Count = MaxCount;
-            else if (CooldownRemaining == 0)
-                CooldownRemaining = Info.CooldownTicks;
-            return true;
+            else if (CooldownStartsOnUse)
+                StartCooldown();
+            return succeeded = true;
         }
-        finally { invoking = false; }
+        finally
+        {
+            try { if (reserved) Owner.EndSkillUse(reservedCost, succeeded); }
+            finally { invoking = false; }
+        }
     }
 
     /// <summary>额外释放条件，例如魔力或角色状态；只检查，不消耗资源。</summary>
@@ -85,6 +101,14 @@ public abstract class Skill
     /// <summary>持续技能结束时调用一次；中断时 interrupted 为 true，即时技能不调用。</summary>
     protected virtual void OnEnd(bool interrupted) { }
 
+    /// <summary>按技能配置启动充能冷却；已在冷却时不会重置倒计时，技能栏使用同一计时。</summary>
+    protected void StartCooldown()
+    {
+        if (CooldownRemaining > 0 || Count >= MaxCount) return;
+        if (Info.CooldownTicks == 0) Count = MaxCount;
+        else CooldownRemaining = Info.CooldownTicks;
+    }
+
     /// <summary>结束当前持续技能，不返还充能、不清除冷却。死亡、停用、释放实例时按中断处理。</summary>
     public void End(bool interrupted = false)
     {
@@ -93,7 +117,11 @@ public abstract class Skill
         bool previousInvoking = invoking;
         invoking = true;
         try { OnEnd(interrupted); }
-        finally { invoking = previousInvoking; }
+        finally
+        {
+            if (!CooldownStartsOnUse) StartCooldown();
+            invoking = previousInvoking;
+        }
     }
 
     /// <summary>绑定一次，防止静态技能数组导致多个玩家共享充能与状态。</summary>
