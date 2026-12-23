@@ -46,6 +46,7 @@ namespace CharacterRely.Animation
         private readonly float[] rotationOffsets;
         /// <summary>按插槽索引保存的持久显隐开关。</summary>
         private readonly bool[] slotVisibility;
+        internal Span<bool> SlotVisibility => slotVisibility;
         // 暂存事件而非动画；姿势更新完成后再通知调用方，允许回调安全切换动作。
         /// <summary>姿势计算后等待通知调用方的事件副本队列。</summary>
         private readonly Queue<SpineAnimationEvent> pendingEvents = new();

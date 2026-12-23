@@ -31,6 +31,8 @@ Keybinds: {
 	SkillSlot2.DisplayName: Skill Slot2
 	SkillSlot3.DisplayName: Skill Slot3
 	SkillSlot4.DisplayName: Skill Slot4
+	SoulForm.DisplayName: Demo - toggle soul form
+	SwitchBody.DisplayName: Demo - switch body
 }
 
 SkillUI: {
@@ -65,6 +67,30 @@ Items: {
 }
 
 Configs: {
+	CharacterBodyConfig: {
+		DisplayName: Test Character - Multiple Bodies
+
+		FollowDelayFrames: {
+			Label: Follow delay (ticks)
+			Tooltip: The soul and its human double use the same delay. Default is 8 ticks. 60 ticks is about one second. Changing the delay clears the trail and pending attacks.
+		}
+
+		EnableBodySwitch: {
+			Label: Allow body switching
+			Tooltip: Take control of another body (default P). You can always switch back to the original body when this is off.
+		}
+
+		EnableReplayAttacks: {
+			Label: Replay attacks
+			Tooltip: Let the double repeat supported attacks and skills. Turn this off to replay only the animations.
+		}
+
+		EnableDemoTransformation: {
+			Label: Allow soul transformation
+			Tooltip: Toggle the soul between its floating and human forms (default O). When disabled, the soul resumes following once you control the original body.
+		}
+	}
+
 	CharacterClientConfig: {
 		DisplayName: Character Display Settings
 

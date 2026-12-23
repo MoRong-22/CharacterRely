@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("CharacterRely")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6708609d0a489b850447b07079ba8832e3896751")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b279b54d449fc2f3c2c96ec8bb6005ab6551db4d")]
 [assembly: System.Reflection.AssemblyProductAttribute("CharacterRely")]
 [assembly: System.Reflection.AssemblyTitleAttribute("CharacterRely")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

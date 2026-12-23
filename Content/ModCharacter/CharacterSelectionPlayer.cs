@@ -2,6 +2,7 @@ using System;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
+using Terraria.ID;
 
 namespace CharacterRely.Content.ModCharacter;
 
@@ -82,9 +83,13 @@ public sealed class CharacterSelectionPlayer : ModPlayer
     internal static void SendSelection(int playerIndex, string id, int toWho, int fromWho)
     {
         var packet = ModContent.GetInstance<global::CharacterRely.CharacterRely>().GetPacket();
+        // 外层编号由 CharacterRely.HandlePacket 读取，内层消息再交给角色库。
+        packet.Write(CharacterRelyLibrary.PacketId);
         packet.Write(SyncMessage);
         packet.Write((byte)playerIndex);
         packet.Write(id ?? string.Empty);
         packet.Send(toWho, fromWho);
+        if (Main.netMode == NetmodeID.MultiplayerClient && playerIndex == Main.myPlayer)
+            Main.player[playerIndex].GetModPlayer<CharacterSelectionPlayer>().SelectedCharacter?.SendSkillLoadout();
     }
 }

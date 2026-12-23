@@ -20,10 +20,15 @@ public sealed class SkillKeybindSystem : ModSystem
     /// <summary>四个技能槽，默认 Z、X、C、V；UI 显示玩家实际设置的键位。</summary>
     public static IReadOnlyList<ModKeybind> SlotKeys { get; private set; } = Array.Empty<ModKeybind>();
 
+    internal static ModKeybind SoulForm { get; private set; }
+    internal static ModKeybind SwitchBody { get; private set; }
+
     /// <summary>注册可在游戏控制菜单中修改的按键。</summary>
     public override void Load()
     {
         if (Main.dedServ) return;
+        SoulForm = KeybindLoader.RegisterKeybind(Mod, "SoulForm", "O");
+        SwitchBody = KeybindLoader.RegisterKeybind(Mod, "SwitchBody", "P");
         SlotKeys = Array.AsReadOnly(new[] {
             KeybindLoader.RegisterKeybind(Mod, "SkillSlot1", "Z"),
             KeybindLoader.RegisterKeybind(Mod, "SkillSlot2", "X"),
@@ -38,7 +43,11 @@ public sealed class SkillKeybindSystem : ModSystem
     }
 
     /// <summary>热重载时释放按键引用，实际注册由 tModLoader 清理。</summary>
-    public override void Unload() => SlotKeys = Array.Empty<ModKeybind>();
+    public override void Unload()
+    {
+        SlotKeys = Array.Empty<ModKeybind>();
+        SoulForm = SwitchBody = null;
+    }
 
     /// <summary>查找唯一接收技能输入的角色，供按键、技能栏和选人预览共用；冲突时返回 null。</summary>
     public static CharacterLib GetInputCharacter(Player player)
@@ -124,6 +133,12 @@ public sealed class SkillInputPlayer : ModPlayer
 
         CharacterLib target = SkillKeybindSystem.GetInputCharacter(Player);
         if (target == null) return;
+        if (target is TestCharacter demo && demo.Bodies != null)
+        {
+            if (SkillKeybindSystem.SwitchBody.JustPressed) Main.NewText(demo.BodyDemo("swap"));
+            else if (SkillKeybindSystem.SoulForm.JustPressed)
+                Main.NewText(demo.BodyDemo(demo.Bodies["Soul"].Mode == BodyMode.Follow ? "replay" : "soul"));
+        }
         for (int slot = 0; slot < SkillKeybindSystem.SlotKeys.Count; slot++)
             if (SkillKeybindSystem.SlotKeys[slot].JustPressed) target.TryUseSkill(slot);
     }

@@ -20,6 +20,33 @@ namespace CharacterRely.Content.ModCharacter
         private static readonly Dictionary<Type, SpineAsset> animationAssets = new();
         /// <summary>当前角色玩家独立的动画播放器。</summary>
         private SpinePlayer animator;
+
+        /// <summary>按需启用。单机体角色为 null，不分配动画或历史帧。</summary>
+        public BodyManager Bodies { get; private set; }
+        public CharacterBody ActiveBody => Bodies?.ActiveBody;
+        /// <summary>初次启用机体时调用。角色可重写此方法，无需注册 ModConfig。</summary>
+        protected virtual BodyOptions CreateBodyOptions() => new();
+
+        /// <summary>delay 为 0 时使用角色规则；传入 1～120 可覆盖初始延迟。</summary>
+        protected BodyManager EnableBodies(string primary = "Human", int delay = 0)
+        {
+            if (Bodies != null) return Bodies;
+            var options = CreateBodyOptions() ?? throw new InvalidOperationException("CreateBodyOptions 不能返回 null。");
+            if (delay != 0) options = options with { FollowDelayFrames = delay };
+            return Bodies = new BodyManager(this, animationAssets[GetType()], primary, options);
+        }
+
+        /// <summary>通过机体开关和基础安全检查后，角色可对本次交接附加条件。此处不要消耗资源。</summary>
+        protected internal virtual bool CanSwitchBody(CharacterBody from, CharacterBody to) => true;
+
+        /// <summary>仅在交接成功后调用。此时旧机体已待命，可在这里选择跟随、隐藏或自主行动。</summary>
+        protected internal virtual void OnBodySwitched(CharacterBody from, CharacterBody to) { }
+
+        protected internal void DisableBodies()
+        {
+            Bodies?.Release();
+            Bodies = null;
+        }
         /// <summary>每位玩家独立的状态机，各自控制一条轨道；释放播放器时一并清理。</summary>
         private List<ISpineAnimationStateMachine> animationStateMachines;
         /// <summary>本玩家的原版通用手臂姿势层；仅角色主动接入时创建。</summary>
@@ -95,6 +122,7 @@ namespace CharacterRely.Content.ModCharacter
         {
             var clone = (CharacterLib)base.Clone(newEntity);
             clone.animator = null;
+            clone.Bodies = null;
             clone.animationStateMachines = null;
             clone.vanillaItemActions = null;
             clone.headLook = null;
@@ -239,6 +267,7 @@ namespace CharacterRely.Content.ModCharacter
         /// <summary>死亡时及时中断持续技能，保留充能计时；复活并启用角色后继续计时。</summary>
         public override void UpdateDead()
         {
+            DisableBodies();
             if (skills != null)
                 foreach (Skill skill in skills) skill.End(interrupted: true);
             if (passiveSkills != null)
@@ -323,6 +352,13 @@ namespace CharacterRely.Content.ModCharacter
             return false;
         }
 
+        /// <summary>SwingHelper 写入复合臂后读取前/后手的世界握点。未接入的角色沿用原版坐标。</summary>
+        public virtual bool TryGetSwingGrip(bool backArm, out Vector2 worldPosition)
+        {
+            worldPosition = default;
+            return false;
+        }
+
         /// <summary>选择动作。重复调用同名、同循环模式的动作保持进度；restart: true 从头开始。</summary>
         /// <param name="name">模型中实际存在的动画名称。</param>
         /// <param name="loop">是否循环播放，默认为 true。</param>
@@ -360,6 +396,7 @@ namespace CharacterRely.Content.ModCharacter
             // 播放器推进后分别检查各状态机；攻击结束不会重置移动轨道的时间。
             for (int i = 0; animationStateMachines != null && i < animationStateMachines.Count; i++)
                 animationStateMachines[i].Update(1f / 60f);
+            Bodies?.Update();
         }
 
         public override void HideDrawLayers(PlayerDrawSet drawInfo)
@@ -396,6 +433,9 @@ namespace CharacterRely.Content.ModCharacter
         /// <summary>允许临时关闭模型绘制；停用时原版玩家图层也会恢复。</summary>
         public virtual bool IsDrawEnabled => true;
 
+        /// <summary>模型显示朝向。远端动作可以锁定朝向，无需改写玩家移动方向。</summary>
+        public virtual int DrawDirection => Player.direction;
+
         /// <summary>模型绘制缩放，默认 1；握点计算应使用相同缩放。</summary>
         public virtual float CharacterScale => 1f;
 
@@ -419,12 +459,18 @@ namespace CharacterRely.Content.ModCharacter
         public virtual void DrawCharacter(GraphicsDevice graphicsDevice)
         {
             if (!IsSelected || !IsDrawEnabled || Main.dedServ || Player.dead) return;
+            Bodies?.Draw(graphicsDevice);
+            if (ActiveBody?.DrawSeparately == true)
+            {
+                ActiveBody.Draw(graphicsDevice);
+                return;
+            }
             if (PixelRenderingEnabled)
             {
                 ModContent.GetInstance<CharacterPixelRenderSystem>().Draw(this, graphicsDevice);
                 return;
             }
-            Animator.FlipX = Player.direction < 0;
+            Animator.FlipX = DrawDirection < 0;
             Animator.Draw(graphicsDevice, Player.Bottom - Main.screenPosition, scale: CharacterScale,
                 viewMatrix: Main.GameViewMatrix.TransformationMatrix);
         }
@@ -453,6 +499,7 @@ namespace CharacterRely.Content.ModCharacter
         /// <summary>停用角色或丢弃预览时释放此实例；下次访问 Animator 会重新创建。</summary>
         public void ReleaseAnimation()
         {
+            DisableBodies();
             headLook?.Dispose();
             headLook = null;
             vanillaItemActions?.Dispose();

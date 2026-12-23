@@ -128,6 +128,66 @@ public class TestCharacter : CharacterLib
         if (IsSelected && DemoEnabled && LaserSkill.IsActive) PlayerDrawLayers.HeldItem.Hide();
     }
 
+    private static BodyOptions DemoOptions(CharacterBodyConfig config) => new(
+        FollowDelayFrames: config.FollowDelayFrames,
+        EnableBodySwitch: config.EnableBodySwitch,
+        EnableReplayAttacks: config.EnableReplayAttacks,
+        AllowReturnWhenDisabled: true);
+
+    protected override BodyOptions CreateBodyOptions() => DemoOptions(ModContent.GetInstance<CharacterBodyConfig>());
+
+    internal void ApplyDemoConfig(CharacterBodyConfig config)
+    {
+        Bodies.Configure(DemoOptions(config));
+        if (!config.EnableDemoTransformation && ActiveBody.Id == "Human" && Bodies["Soul"].Mode == BodyMode.Replay)
+            BodyDemo("soul");
+    }
+
+    internal string BodyDemo(string action)
+    {
+        if (Main.netMode != Terraria.ID.NetmodeID.SinglePlayer) return "机体演示目前仅限单人世界。";
+        if (!IsSelected || !DemoEnabled || Player.dead) return "请先选中测试角色并开启 Spine 示例。";
+        if (action == "off")
+        {
+            DisableBodies();
+            return "多机体演示已关闭。";
+        }
+        bool canTransform = ModContent.GetInstance<CharacterBodyConfig>().EnableDemoTransformation;
+        if (action == "replay" && !canTransform) return "已关闭魂魄化形，可在「测试角色：多机体」中开启。";
+        if (action == "swap")
+        {
+            if (Bodies == null) return "请先用 /spinedemo soul 开启魂魄。";
+            bool goingBack = ActiveBody.Id == "Soul";
+            if (!goingBack && !Bodies.BodySwitchEnabled) return "已关闭机体切换，可在「测试角色：多机体」中开启。";
+            if (!Bodies.SwitchControl(goingBack ? "Human" : "Soul"))
+                return "当前不能交接：请结束动作、下坐骑、松开钩爪，并确认目标位置有足够空间。";
+            if (!goingBack)
+            {
+                Bodies["Soul"].ChangeForm("Possessed");
+                return "已接管人形魂魄，人体原地待命。";
+            }
+            action = resumeReplay && canTransform ? "replay" : "soul";
+        }
+        if (Bodies == null)
+        {
+            var group = EnableBodies("Human");
+            group.DefineForm(new("Wisp", DrawScale * 0.45f, new Color(130, 225, 255) * 0.75f, Vector2.Zero, Idle: "Idle"));
+            group.DefineForm(new("Double", DrawScale, new Color(140, 220, 255) * 0.78f, Vector2.Zero, Idle: "Idle"));
+            group.DefineForm(new("Possessed", DrawScale, new Color(165, 235, 255), Vector2.Zero, Idle: "Idle"));
+            group.Add("Soul", "Wisp");
+        }
+        if (ActiveBody.Id == "Soul") return "请先切回人体，再改变魂魄形态。";
+        resumeReplay = action == "replay";
+        var soul = Bodies["Soul"];
+        soul.ChangeForm(resumeReplay ? "Double" : "Wisp");
+        soul.Offset = resumeReplay ? Vector2.Zero : new Vector2(-32, -30);
+        soul.SetMode(resumeReplay ? BodyMode.Replay : BodyMode.Follow);
+        if (!resumeReplay) return $"魂魄跟随中，延迟 {Bodies.Delay} 帧。";
+        return Bodies.ReplayAttacksEnabled ? $"人形分身：延迟 {Bodies.Delay} 帧跟随和攻击。"
+            : $"人形分身：延迟 {Bodies.Delay} 帧重演动作，跟打已关闭。";
+    }
+    private bool resumeReplay;
+
     public void ToggleDemo()
     {
         DemoEnabled = !DemoEnabled;
@@ -142,6 +202,8 @@ public class TestCharacter : CharacterLib
     {
         if (!IsSelected || !DemoEnabled || Main.dedServ) return;
 
+        if (Bodies != null && Bodies["Soul"].Mode == BodyMode.Follow)
+            Bodies["Soul"].Offset = new Vector2(-32, -30 + MathF.Sin(Bodies.Tick * 0.065f) * 3f);
         // 更新阶段只选择动作和朝向，实际绘制交给库内统一的 PostDrawTiles。
         if (LaserSkill.IsActive) Player.ChangeDir(LaserSkill.Facing);
         Animator.FlipX = Player.direction < 0;
@@ -154,8 +216,8 @@ public class SpineDemoCommand : ModCommand
 {
     public override string Command => "spinedemo";
     public override CommandType Type => CommandType.Chat;
-    public override string Usage => "/spinedemo [attack]";
-    public override string Description => "切换 Spine 示例，或用 attack 测试独立的上半身攻击";
+    public override string Usage => "/spinedemo [attack|soul|replay|swap|off]";
+    public override string Description => "切换 Spine 示例；attack 上半身攻击，soul 魂魄，replay 分身，swap 交接，off 关闭多机体";
 
     public override void Action(CommandCaller caller, string input, string[] args)
     {
@@ -168,6 +230,12 @@ public class SpineDemoCommand : ModCommand
                 caller.Reply("当前模型没有 Attack_Upper。请导出仅给上半身设置关键帧的攻击动画。");
             else
                 caller.Reply(demo.TryStartUpperBodyAttack() ? "上半身攻击已开始，基础移动动画继续播放。" : "当前攻击尚未结束。");
+            return;
+        }
+        if (args.Length > 0)
+        {
+            string action = args[0].ToLowerInvariant();
+            caller.Reply(action is "soul" or "replay" or "swap" or "off" ? demo.BodyDemo(action) : Usage);
             return;
         }
         demo.ToggleDemo();

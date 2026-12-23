@@ -31,6 +31,8 @@ Keybinds: {
 	SkillSlot2.DisplayName: 技能槽 2
 	SkillSlot3.DisplayName: 技能槽 3
 	SkillSlot4.DisplayName: 技能槽 4
+	SoulForm.DisplayName: 测试角色：魂魄变形
+	SwitchBody.DisplayName: 测试角色：切换机体
 }
 
 SkillUI: {
@@ -65,6 +67,30 @@ Items: {
 }
 
 Configs: {
+	CharacterBodyConfig: {
+		DisplayName: 测试角色：多机体
+
+		FollowDelayFrames: {
+			Label: 跟随延迟（帧）
+			Tooltip: 魂魄跟随和人形分身回放共用。默认 8 帧，60 帧约为 1 秒。更改后重新记录轨迹，取消还没打出的攻击。
+		}
+
+		EnableBodySwitch: {
+			Label: 允许机体切换
+			Tooltip: 允许接管副机体（默认 P）。关闭后仍可从副机体切回本体。
+		}
+
+		EnableReplayAttacks: {
+			Label: 分身跟打
+			Tooltip: 人形分身跟着打出支持的普攻和技能。关闭后只回放动作，不产生新的分身攻击。
+		}
+
+		EnableDemoTransformation: {
+			Label: 允许魂魄化形
+			Tooltip: 开启后可切换魂魄和人形分身（默认 O）。关闭后恢复魂魄跟随；正在接管的魂魄会等你切回本体。
+		}
+	}
+
 	CharacterClientConfig: {
 		DisplayName: 角色显示设置
 

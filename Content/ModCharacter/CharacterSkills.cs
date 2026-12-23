@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using CharacterRely.Content.SkillSystem;
 using Terraria;
 using Terraria.ID;
@@ -109,9 +110,41 @@ public abstract partial class CharacterLib
             string[] ids = new string[equippedSkills.Length];
             for (int i = 0; i < ids.Length; i++) ids[i] = equippedSkills[i]?.Id ?? string.Empty;
             Player?.GetModPlayer<SkillInputPlayer>().StoreLoadout(RegisteredCharacterId, ids);
+            if (Player != null && !Main.gameMenu && IsSelected) SendSkillLoadout();
             return true;
         }
         finally { changingEquipment = false; }
+    }
+
+    // 仅在选人、入场或换装时把当前四槽发给服务端。仅同步装配，不启动技能或重建冷却。
+    internal const byte LoadoutMessage = 2;
+    internal void SendSkillLoadout()
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || Player.whoAmI != Main.myPlayer) return;
+        var packet = CharacterRelyLibrary.Host.GetPacket();
+        packet.Write(CharacterRelyLibrary.PacketId);
+        packet.Write(LoadoutMessage);
+        packet.Write(RegisteredCharacterId);
+        foreach (Skill skill in EquippedSkills) packet.Write(skill?.Id ?? string.Empty);
+        packet.Send();
+    }
+
+    internal void ReceiveSkillLoadout(BinaryReader reader)
+    {
+        if (reader.ReadString() != RegisteredCharacterId) return;
+        var incoming = new Skill[SkillKeybindSystem.SlotCount];
+        for (int i = 0; i < incoming.Length; i++)
+        {
+            string id = reader.ReadString();
+            if (id.Length == 0) continue;
+            Skill skill = GetSkill(id);
+            if (skill == null || Array.IndexOf(incoming, skill, 0, i) >= 0) return;
+            incoming[i] = skill;
+        }
+        EnsureSkillEquipment();
+        for (int i = 0; i < incoming.Length; i++)
+            if (equippedSkills[i]?.IsActive == true && equippedSkills[i] != incoming[i]) return;
+        incoming.CopyTo(equippedSkills, 0);
     }
 
     private void EnsureCostInitialized()

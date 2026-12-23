@@ -21,6 +21,27 @@ public sealed class TestLaserProjectile : ModProjectile
     /// <summary>本帧有效长度、粗细和起点同步间隔。</summary>
     private float beamLength, strength;
     private int syncTicks;
+    private CharacterBody echo;
+    private int revision;
+    private Vector2?[] hands;
+
+    // 本体逐帧填入掌心相对位置。分身跟着八帧前的双手走，技能中断后也不会读到下一次施法。
+    internal void RecordFor(BodyManager bodies, Player player, Vector2 aim)
+    {
+        var samples = hands = new Vector2?[TestLaserSkill.BeamTicks];
+        int type = Type, damage = Projectile.damage;
+        float knockback = Projectile.knockBack;
+        bodies.RecordAttack(body =>
+        {
+            if (samples[0] is not Vector2 first) return;
+            int index = Projectile.NewProjectile(player.GetSource_Misc("CharacterBody:Laser"), body.Center + first,
+                aim, type, damage, knockback, player.whoAmI);
+            if ((uint)index >= Main.maxProjectiles || Main.projectile[index].ModProjectile is not TestLaserProjectile copy) return;
+            copy.echo = body;
+            copy.revision = body.Revision;
+            copy.hands = samples;
+        });
+    }
 
     /// <summary>使用原版白点绘制，不需要新贴图或着色器。</summary>
     public override string Texture => "Terraria/Images/MagicPixel";
@@ -54,10 +75,24 @@ public sealed class TestLaserProjectile : ModProjectile
         if ((uint)Projectile.owner >= (uint)Main.maxPlayers) { Projectile.Kill(); return; }
         Player player = Main.player[Projectile.owner];
         if (!player.active || player.dead) { Projectile.Kill(); return; }
+        int age = TestLaserSkill.BeamTicks - Projectile.timeLeft;
+        Vector2 source = player.Center;
         if (Projectile.owner == Main.myPlayer)
         {
-            var skill = player.GetModPlayer<TestCharacter>().LaserSkill;
-            if (!skill.IsActive || !skill.TryGetOrigin(out Vector2 hand)) { Projectile.Kill(); return; }
+            Vector2 hand;
+            if (echo != null)
+            {
+                if (!echo.IsReplaying || echo.Revision != revision || (uint)age >= hands.Length
+                    || hands[age] is not Vector2 sample) { Projectile.Kill(); return; }
+                source = echo.Center;
+                hand = source + sample;
+            }
+            else
+            {
+                var skill = player.GetModPlayer<TestCharacter>().LaserSkill;
+                if (!skill.IsActive || !skill.TryGetOrigin(out hand)) { Projectile.Kill(); return; }
+                if (hands != null && (uint)age < hands.Length) hands[age] = hand - player.Center;
+            }
             Vector2 offset = hand - player.Center;
             Projectile.ai[0] = offset.X;
             Projectile.ai[1] = offset.Y;
@@ -65,10 +100,9 @@ public sealed class TestLaserProjectile : ModProjectile
         }
         Projectile.Center = player.Center + new Vector2(Projectile.ai[0], Projectile.ai[1]);
         Projectile.velocity = Projectile.velocity.SafeNormalize(new Vector2(player.direction, 0f));
-        int age = TestLaserSkill.BeamTicks - Projectile.timeLeft;
         strength = MathHelper.Clamp(MathF.Min((age + 1) / 3f, Projectile.timeLeft / 6f), 0f, 1f);
         // 手掌如果已经伸到墙另一侧，也不允许光束从墙后开始伤害。
-        if (!Collision.CanHitLine(player.Center, 1, 1, Projectile.Center, 1, 1)) { beamLength = 0f; return; }
+        if (!Collision.CanHitLine(source, 1, 1, Projectile.Center, 1, 1)) { beamLength = 0f; return; }
         Collision.LaserScan(Projectile.Center, Projectile.velocity, BeamWidth * strength, MaxLength, scan);
         beamLength = MathF.Min(scan[0], MathF.Min(scan[1], scan[2]));
     }

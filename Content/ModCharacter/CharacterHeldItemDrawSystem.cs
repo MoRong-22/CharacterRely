@@ -34,10 +34,20 @@ public sealed class CharacterHeldItemDrawSystem : ModSystem
 
         foreach (var component in drawInfo.drawPlayer.ModPlayers)
         {
-            if (component is CharacterLib character && character.IsSelected && character.IsDrawEnabled
-                && character.TryGetHeldItemDrawPosition(out Vector2 hand))
+            if (component is CharacterLib character && character.IsSelected && character.IsDrawEnabled)
             {
-                MoveHeldItem(ref drawInfo, firstItem, hand);
+                if (character.TryGetHeldItemDrawPosition(out Vector2 hand))
+                    MoveHeldItem(ref drawInfo, firstItem, hand);
+                if (drawInfo.shadow == 0 && character.Bodies?.Latest is BodyFrame frame)
+                {
+                    frame.Held.Clear();
+                    for (int i = firstItem; i < drawInfo.DrawDataCache.Count; i++)
+                    {
+                        DrawData item = drawInfo.DrawDataCache[i];
+                        item.position -= frame.Center - Main.screenPosition;
+                        frame.Held.Add(item);
+                    }
+                }
                 break;
             }
         }

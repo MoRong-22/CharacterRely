@@ -72,6 +72,8 @@ public sealed class TestLaserSkill : Skill
         if ((uint)index >= (uint)Main.maxProjectiles) { End(interrupted: true); return; }
         beam = Main.projectile[index];
         beamIdentity = beam.identity;
+        if (Owner.Bodies?.Recording == true && beam.ModProjectile is TestLaserProjectile laser)
+            laser.RecordFor(Owner.Bodies, Player, Aim);
     }
 
     /// <summary>取当前双掌中点的世界坐标，与角色绘制使用相同缩放。</summary>

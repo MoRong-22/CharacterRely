@@ -64,7 +64,14 @@ public static class CharacterRelyLibrary
     {
         ArgumentNullException.ThrowIfNull(reader);
         if (Host == null) throw new InvalidOperationException("请先在 Mod.Load 中调用 CharacterRelyLibrary.Initialize(this)。");
-        if (reader.ReadByte() != CharacterSelectionPlayer.SyncMessage) return;
+        byte message = reader.ReadByte();
+        if (message == CharacterLib.LoadoutMessage)
+        {
+            if (Main.netMode == NetmodeID.Server && (uint)whoAmI < Main.maxPlayers)
+                Main.player[whoAmI].GetModPlayer<CharacterSelectionPlayer>().SelectedCharacter?.ReceiveSkillLoadout(reader);
+            return;
+        }
+        if (message != CharacterSelectionPlayer.SyncMessage) return;
         int playerIndex = reader.ReadByte();
         string id = reader.ReadString();
         if ((uint)playerIndex >= Main.maxPlayers) return;
@@ -111,6 +118,15 @@ internal sealed class CharacterRuntimeSystem : ModSystem
                 character.DrawCharacter(Main.instance.GraphicsDevice);
             }
         }
+    }
+
+    public override void OnWorldUnload()
+    {
+        // 同一玩家对象可能跨世界重用。不要携带旧世界的待命位置和未释放攻击。
+        foreach (Player player in Main.player)
+            if (player?.active == true)
+                foreach (var part in player.ModPlayers)
+                    if (part is CharacterLib character && character.Bodies != null) character.DisableBodies();
     }
 
     /// <summary>宿主卸载时统一清理本库的注册信息和共享模型。</summary>

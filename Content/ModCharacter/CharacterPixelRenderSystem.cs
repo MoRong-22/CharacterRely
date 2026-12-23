@@ -39,7 +39,7 @@ public sealed class CharacterPixelRenderSystem : ModSystem
             Player player = Main.player[i];
             CharacterLib character = !Main.gameMenu && player != null && player.active && !player.dead
                 ? player.GetModPlayer<CharacterSelectionPlayer>().SelectedCharacter : null;
-            if (character == null || !character.IsDrawEnabled || !character.PixelRenderingEnabled)
+            if (character == null || !character.IsDrawEnabled || !character.PixelRenderingEnabled || character.ActiveBody?.DrawSeparately == true)
             {
                 ReleaseTarget(i);
                 continue;
@@ -50,7 +50,7 @@ public sealed class CharacterPixelRenderSystem : ModSystem
                 ReleaseTarget(i);
                 owners[i] = character;
             }
-            character.Animator.FlipX = player.direction < 0;
+            character.Animator.FlipX = character.DrawDirection < 0;
             (targets[i] ??= new SpinePixelTarget()).Prepare(device, character.Animator,
                 character.CharacterScale, character.PixelSize, screenScale, character.OutlineWidth);
         }

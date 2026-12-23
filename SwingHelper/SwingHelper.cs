@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CharacterRely.Content.ModCharacter;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -733,11 +734,6 @@ namespace CharacterRely.SwingHelper
             float visualHandRotation = handDirection.ToRotation();
 
             float rawSwordRotation = hand + swordToHand;
-            Vector2 rawSwordDirection = Vector2.UnitX.RotatedBy(rawSwordRotation);
-            Vector2 swordDirection = ProjectByScale(rawSwordDirection);
-            if (swordDirection.LengthSquared() < 0.0001f)
-                swordDirection = rawSwordDirection;
-            float visualSwordRotation = swordDirection.ToRotation();
 
             //复合臂旋转是从下轴测量的，适用于两种方向。
             float armAngle = visualHandRotation - MathF.PI / 2f;
@@ -751,16 +747,35 @@ namespace CharacterRely.SwingHelper
 	            player.heldProj = proj.whoAmI;
             }
 
-            swordPos = handlePos + ProjectByScale(rawSwordDirection * length);
-            swordEnd = handlePos + ProjectByScale(rawSwordDirection * handleLen);
-            swordHead = handlePos + ProjectByScale(rawSwordDirection * swordlen);
+            if (!Main.dedServ)
+            {
+                foreach (var component in player.ModPlayers)
+                {
+                    if (component is not CharacterLib character || !character.IsSelected || !character.IsDrawEnabled) continue;
+                    if (character.TryGetSwingGrip(isBackArm, out Vector2 palm)
+                        && float.IsFinite(palm.X) && float.IsFinite(palm.Y)) handlePos = palm;
+                    break;
+                }
+            }
+            ProjectFromGrip(handlePos, rawSwordRotation, length, handleLen, swordlen);
             proj.Center = swordPos;
-            swordRot = visualSwordRotation;
-            swordWorldRotation = rawSwordRotation;
-            swordWorldLength = length;
             SwingPlayerOcclusionSystem.Register(this);
             if(savePos)
                 SavePos(swordHead, swordRot, swordEnd);
+        }
+
+        /// <summary>以已解算的掌心为支点投影刀身，可单独供骨骼武器使用。无需弹幕，不写入原版手臂。</summary>
+        public void ProjectFromGrip(Vector2 palm, float rotation, float length, float handleLen, float swordLen)
+        {
+            Vector2 axis = Vector2.UnitX.RotatedBy(rotation);
+            Vector2 projected = ProjectByScale(axis);
+            handlePos = palm;
+            swordPos = palm + ProjectByScale(axis * length);
+            swordEnd = palm + ProjectByScale(axis * handleLen);
+            swordHead = palm + ProjectByScale(axis * swordLen);
+            swordRot = (projected.LengthSquared() < 0.0001f ? axis : projected).ToRotation();
+            swordWorldRotation = rotation;
+            swordWorldLength = length;
         }
 
         #endregion
